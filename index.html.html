@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta de Órdenes de Compra — ElectroPlast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0B2545;--steel:#13315C;--cobalt:#1F4E79;
+  --accent:#3E92CC;--slate:#8DA9C4;--ice:#EEF4FA;
+  --mist:#F5F8FC;--border:#B8C6D6;--ok:#00B050;
+  --pending:#C5CDD8;--bg:#fff;--label:#6B7280;
+  --font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--mist);color:var(--navy);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ── HEADER ── */
+.hdr{background:var(--navy);height:60px;position:sticky;top:0;z-index:300;
+  display:flex;align-items:center;padding:0 36px;gap:16px;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  box-shadow:0 4px 24px rgba(11,37,69,0.25)}
+.hdr-logo{width:28px;height:28px;background:var(--accent);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hdr-logo svg{width:16px;height:16px;stroke:#fff;stroke-width:2;fill:none}
+.hdr h1{font-size:17px;font-weight:600;color:#fff;letter-spacing:-0.02em}
+.hdr-divider{width:1px;height:20px;background:rgba(255,255,255,0.12)}
+.hdr-sub{font-size:12px;color:var(--slate);font-weight:400}
+.hdr-pill{margin-left:auto;font-size:11px;font-weight:600;
+  background:rgba(62,146,204,0.18);color:#7EC8F0;
+  padding:3px 12px;border-radius:20px;letter-spacing:0.04em}
+.hdr-sync{font-size:11px;color:var(--slate);margin-left:12px;cursor:pointer;
+  display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;
+  border:1px solid rgba(255,255,255,0.1);transition:background 0.15s}
+.hdr-sync:hover{background:rgba(255,255,255,0.08)}
+.hdr-sync svg{width:13px;height:13px;stroke:var(--slate);stroke-width:2;fill:none}
+.hdr-sync.spinning svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MAIN ── */
+.main{max-width:1120px;margin:0 auto;padding:28px 24px 72px;display:flex;flex-direction:column;gap:16px}
+
+/* ── LOADER ── */
+.loader-overlay{position:fixed;inset:0;background:rgba(11,37,69,0.7);z-index:500;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  backdrop-filter:blur(4px)}
+.loader-overlay.hidden{display:none}
+.loader-spin{width:40px;height:40px;border:3px solid rgba(255,255,255,0.15);
+  border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+.loader-txt{color:#fff;font-size:14px;font-weight:500;opacity:0.85}
+
+/* ── ERROR ── */
+.error-box{background:#FEF2F2;border:1px solid #FECACA;border-radius:12px;padding:20px 24px;
+  display:flex;flex-direction:column;gap:12px}
+.error-box h3{font-size:14px;font-weight:600;color:#991B1B}
+.error-box p{font-size:13px;color:#7F1D1D;line-height:1.5}
+.error-box .fallback-label{font-size:12px;font-weight:600;color:var(--navy);
+  text-transform:uppercase;letter-spacing:0.06em;margin-top:4px}
+.file-drop{border:2px dashed var(--border);border-radius:10px;padding:20px;
+  text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s}
+.file-drop:hover,.file-drop.over{border-color:var(--accent);background:var(--ice)}
+.file-drop p{font-size:13px;color:var(--slate)}
+.file-drop input{display:none}
+
+/* ── DATA SOURCE BANNER ── */
+.data-banner{background:var(--ice);border:1px solid var(--border);border-radius:10px;
+  padding:10px 18px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--slate)}
+.data-banner .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.data-banner .dot.warn{background:#F59E0B}
+.data-banner strong{color:var(--navy);font-weight:600}
+.data-banner.hidden{display:none}
+
+/* ── CARDS ── */
+.card{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:24px 28px;
+  box-shadow:0 1px 4px rgba(11,37,69,0.04)}
+.card-head{display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid #EBF1F8}
+.card-title{font-size:10.5px;font-weight:700;color:var(--slate);letter-spacing:0.09em;text-transform:uppercase}
+.count-badge{font-size:11px;font-weight:600;color:var(--accent);
+  background:var(--ice);padding:3px 12px;border-radius:20px}
+
+/* ── SELECTORS ── */
+.selectors-row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.sel-group{display:flex;flex-direction:column;gap:7px}
+.sel-label{font-size:10.5px;font-weight:700;color:var(--slate);letter-spacing:0.08em;text-transform:uppercase}
+
+/* ── CUSTOM DROPDOWN ── */
+.dd{position:relative}
+.dd-btn{width:100%;height:44px;background:var(--mist);border:1.5px solid var(--border);
+  border-radius:9px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;
+  cursor:pointer;font-family:var(--font);font-size:14px;font-weight:500;color:var(--navy);
+  transition:border-color 0.15s,box-shadow 0.15s;user-select:none}
+.dd-btn:hover{border-color:var(--accent)}
+.dd-btn.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(62,146,204,0.13)}
+.dd-btn .ph{color:var(--slate);font-weight:400;font-size:13px}
+.chevron{width:16px;height:16px;color:var(--slate);transition:transform 0.2s;flex-shrink:0}
+.dd-btn.open .chevron{transform:rotate(180deg)}
+.dd-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;
+  border:1px solid var(--border);border-radius:11px;
+  box-shadow:0 12px 40px rgba(11,37,69,0.14);z-index:400;overflow:hidden;
+  display:none;animation:dropIn 0.14s ease-out}
+.dd-panel.open{display:block}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.dd-search{padding:10px 12px;border-bottom:1px solid #EBF1F8}
+.dd-search input{width:100%;height:34px;border:1px solid var(--border);border-radius:7px;
+  padding:0 11px;font-family:var(--font);font-size:13px;color:var(--navy);background:var(--mist);
+  outline:none;transition:border-color 0.15s}
+.dd-search input:focus{border-color:var(--accent)}
+.dd-list{max-height:228px;overflow-y:auto}
+.dd-item{padding:9px 15px;font-size:13px;font-weight:500;color:var(--navy);
+  cursor:pointer;transition:background 0.1s,color 0.1s;display:flex;align-items:center;gap:8px}
+.dd-item:hover{background:var(--mist);color:var(--accent)}
+.dd-item.selected{color:var(--accent);background:var(--ice)}
+.dd-item.selected::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.dd-empty{padding:20px 15px;font-size:13px;color:var(--slate);text-align:center}
+
+/* ── GENERAL DATA ── */
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.dc{padding:11px 0;border-bottom:1px solid #F0F4F9;display:flex;align-items:baseline;gap:10px}
+.dc:nth-child(odd){padding-right:28px}
+.dc:nth-child(even){padding-left:28px;border-left:1px solid #F0F4F9}
+.dc:nth-last-child(1),.dc:nth-last-child(2){border-bottom:none}
+.dk{font-size:11.5px;color:var(--label);font-weight:500;min-width:130px;flex-shrink:0}
+.dv{font-size:13.5px;font-weight:600;color:var(--navy)}
+.dv.muted{color:var(--slate);font-weight:400}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:20px}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.b-green{background:#E8F7EE;color:#166534}.b-green::before{background:#16a34a}
+.b-amber{background:#FFFBEB;color:#92400E}.b-amber::before{background:#d97706}
+.b-blue{background:#EFF6FF;color:#1E40AF}.b-blue::before{background:#3b82f6}
+.b-gray{background:#F4F5F6;color:#5a6272}.b-gray::before{background:#9ca3af}
+.b-red{background:#FEF2F2;color:#991B1B}.b-red::before{background:#ef4444}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--navy);color:rgba(255,255,255,0.8);font-weight:600;
+  font-size:10.5px;letter-spacing:0.07em;text-transform:uppercase;
+  padding:11px 15px;text-align:left;white-space:nowrap}
+thead th:first-child{border-radius:10px 0 0 0}
+thead th:last-child{border-radius:0 10px 0 0}
+tbody tr{border-bottom:1px solid #E8EFF7;transition:background 0.1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#F6FAFF}
+tbody td{padding:12px 15px;color:var(--navy);vertical-align:middle}
+.td-num{font-weight:700;color:var(--slate);font-size:12px}
+.td-code{font-family:'SF Mono',Consolas,monospace;font-size:11.5px;color:var(--cobalt);font-weight:600}
+.td-desc{font-weight:500;color:var(--navy);max-width:260px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.td-muted{color:var(--slate)}
+
+/* ── PILLS ── */
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.p-green{background:#E8F7EE;color:#166534}
+.p-amber{background:#FFFBEB;color:#92400E}
+.p-blue{background:#EFF6FF;color:#1E40AF}
+.p-gray{background:#F4F5F6;color:#5a6272}
+.p-red{background:#FEF2F2;color:#991B1B}
+
+/* ── TRAZABILIDAD ── */
+.traz-wrap{overflow-x:auto;padding:6px 0 24px}
+.traz-track{display:flex;align-items:flex-start;min-width:700px}
+.ts{display:flex;flex-direction:column;align-items:center;flex:1;position:relative}
+.ts:not(:last-child)::after{content:'';position:absolute;top:15px;left:50%;width:100%;height:2px;
+  background:var(--pending);z-index:0;transition:background 0.4s ease-out}
+.ts.line-ok::after{background:var(--ok)}
+.ts-dot{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--pending);
+  background:#fff;z-index:1;position:relative;display:flex;align-items:center;
+  justify-content:center;transition:border-color 0.4s ease-out,background 0.4s ease-out}
+.ts.step-ok .ts-dot{border-color:var(--ok);background:var(--ok)}
+.ts.step-ok .ts-dot::after{content:'';width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.75)}
+@keyframes pulse-ring{
+  0%{box-shadow:0 0 0 0 rgba(0,176,80,0.5)}
+  70%{box-shadow:0 0 0 12px rgba(0,176,80,0)}
+  100%{box-shadow:0 0 0 0 rgba(0,176,80,0)}}
+.ts.step-ok .ts-dot.pulse{animation:pulse-ring 0.9s ease-out forwards}
+.ts-lbl{font-size:10px;font-weight:700;color:var(--slate);text-align:center;
+  margin-top:9px;letter-spacing:0.05em;text-transform:uppercase;max-width:68px;line-height:1.35}
+.ts.step-ok .ts-lbl{color:var(--navy)}
+.ts-date{font-size:11.5px;font-weight:500;color:var(--navy);text-align:center;margin-top:3px}
+.ts-date.pend{color:var(--pending)}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:44px 20px;color:var(--slate)}
+.empty-icon{margin-bottom:14px;opacity:0.35}
+.empty p{font-size:13.5px}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp 0.22s ease-out both}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-spin"></div>
+  <div class="loader-txt">Cargando datos desde SharePoint…</div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+  </div>
+  <h1>Consulta de Orden de Compra</h1>
+  <div class="hdr-divider"></div>
+  <span class="hdr-sub">Gestión de Compras</span>
+  <span class="hdr-sync" id="syncBtn" onclick="syncData()" title="Actualizar datos">
+    <svg id="syncIcon" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+    Actualizar
+  </span>
+  <span class="hdr-pill">ElectroPlast</span>
+</header>
+
+<main class="main">
+
+  <!-- DATA BANNER -->
+  <div class="data-banner hidden" id="dataBanner">
+    <div class="dot" id="bannerDot"></div>
+    <span id="bannerTxt"></span>
+  </div>
+
+  <!-- CARD 1: SELECTORES -->
+  <div class="card">
+    <div class="selectors-row">
+      <div class="sel-group">
+        <label class="sel-label">Solicitante</label>
+        <div class="dd" id="dd-sol">
+          <div class="dd-btn" id="btn-sol" onclick="toggleDD('sol')">
+            <span id="val-sol" class="ph">(Todos)</span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="4,6 8,10 12,6"/></svg>
+          </div>
+          <div class="dd-panel" id="panel-sol">
+            <div class="dd-search"><input type="text" placeholder="Buscar solicitante..." id="search-sol" oninput="filterDD('sol',this.value)" autocomplete="off"></div>
+            <div class="dd-list" id="list-sol"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sel-group">
+        <label class="sel-label">Orden de Compra</label>
+        <div class="dd" id="dd-oc">
+          <div class="dd-btn" id="btn-oc" onclick="toggleDD('oc')">
+            <span id="val-oc" class="ph">Seleccione una OC</span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="4,6 8,10 12,6"/></svg>
+          </div>
+          <div class="dd-panel" id="panel-oc">
+            <div class="dd-search"><input type="text" placeholder="Buscar OC..." id="search-oc" oninput="filterDD('oc',this.value)" autocomplete="off"></div>
+            <div class="dd-list" id="list-oc"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 2: DATOS GENERALES -->
+  <div class="card" id="card-gen">
+    <div class="card-head"><span class="card-title">Datos Generales</span></div>
+    <div id="gen-body">
+      <div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="6" width="28" height="34" rx="3"/><line x1="14" y1="15" x2="30" y2="15"/><line x1="14" y1="21" x2="30" y2="21"/><line x1="14" y1="27" x2="22" y2="27"/></svg></div><p>Seleccione una OC para ver los datos generales</p></div>
+    </div>
+  </div>
+
+  <!-- CARD 3: LÍNEAS -->
+  <div class="card" id="card-lin">
+    <div class="card-head">
+      <span class="card-title">Líneas de la Orden de Compra</span>
+      <span class="count-badge" id="badge-lin" style="display:none"></span>
+    </div>
+    <div id="lin-body">
+      <div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="10" width="32" height="26" rx="3"/><line x1="6" y1="18" x2="38" y2="18"/><line x1="18" y1="18" x2="18" y2="36"/><line x1="28" y1="18" x2="28" y2="36"/></svg></div><p>Seleccione una OC para ver las líneas</p></div>
+    </div>
+  </div>
+
+  <!-- CARD 4: TRAZABILIDAD -->
+  <div class="card" id="card-traz">
+    <div class="card-head"><span class="card-title">Trazabilidad</span></div>
+    <div id="traz-body">
+      <div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="22" r="5"/><circle cx="22" cy="22" r="5"/><circle cx="35" cy="22" r="5"/><line x1="14" y1="22" x2="17" y2="22"/><line x1="27" y1="22" x2="30" y2="22"/></svg></div><p>Seleccione una OC para ver la trazabilidad</p></div>
+    </div>
+  </div>
+
+  <!-- FALLBACK FILE INPUT -->
+  <div class="error-box hidden" id="errorBox">
+    <h3>No se pudo conectar con SharePoint</h3>
+    <p id="errorMsg"></p>
+    <div class="fallback-label">Alternativa: carga el archivo manualmente</div>
+    <div class="file-drop" id="fileDrop" onclick="document.getElementById('fileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('over')"
+         ondragleave="this.classList.remove('over')"
+         ondrop="handleDrop(event)">
+      <p>Arrastra aquí el archivo <strong>oc-data.json</strong> o haz clic para seleccionarlo</p>
+      <input type="file" id="fileInput" accept=".json" onchange="handleFile(this.files[0])">
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ════════════ CONFIG ════════════ */
+const SHAREPOINT_URL = 'https://electroplast.sharepoint.com/:u:/s/SUPPLYCHAINTEAM/IQBCKpE_K1odSryKh1SgbgRQAakHkyNlTXhoddomS1NesdI?e=SGnptN&download=1';
+
+/* ════════════ FIELD MAP ════════════ */
+const F = {
+  id:        'ID Linea OC',
+  oc:        'OC',
+  fecha_oc:  'Fecha_OC',
+  codigo:    'Código',
+  desc:      'Descripción',
+  estatus:   'Estatus',
+  estatus_oc:'Estatus OC',
+  tipo_po:   'Tipo de PO',
+  servicio:  'Servicio/proyecto',
+  sistema:   'Estatus sistema',
+  proveedor: 'Proveedor',
+  traz:      'Trazabilidad',
+  comentario:'Comentario General',
+  f_req:     'Fecha requerida al prov',
+  f_envio:   'Fecha de envío PO a Prov',
+  procedencia:'Procedencia',
+  parcial:   'Parcial',
+  f_po_lista:'Fecha PO lista (Proveedor)',
+  f_eta:     'Fecha ETA (Movible) ',
+  just_eta:  'Justificación cambio ETA',
+  f_recolec: 'Fecha confirm_x002e_ recolecta ',
+  f_arribo:  'Fecha arribo EP',
+  carpeta_bi:'Carpeta BI completa ',
+  f_carpeta: 'Fecha carpeta completa',
+  seguimiento:'Seguimiento y desempeño',
+  f_eval:    'Fecha de evaluación ',
+  po_qty:    'PO Qty Completa ',
+  comprador: 'Comprador',
+  solicitante:'Solicitante_Final'
+};
+
+/* ════════════ STATE ════════════ */
+let RAW = [];
+let OC_MAP = {};
+let SOL_MAP = {};
+let ST = { solicitante:'(Todos)', ocId: null };
+let DD = { sol:{open:false,all:[],filtered:[]}, oc:{open:false,all:[],filtered:[]} };
+
+/* ════════════ DATE CONVERSION ════════════ */
+function excelToDate(serial) {
+  if (!serial || serial === '') return '';
+  const s = parseFloat(serial);
+  if (isNaN(s) || s < 1) return '';
+  // Excel epoch: Jan 1, 1900 = 1; JS epoch: Jan 1, 1970
+  // Offset = 25569 days (accounting for Excel's leap-year bug)
+  const msPerDay = 86400000;
+  const d = new Date((s - 25569) * msPerDay);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('es-CR', {day:'2-digit',month:'2-digit',year:'numeric'});
+}
+
+/* ════════════ DATA LOAD ════════════ */
+async function syncData() {
+  showLoader(true);
+  setSyncSpinning(true);
+  try {
+    const res = await fetch(SHAREPOINT_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    processData(data, 'live');
+  } catch(e) {
+    console.warn('SharePoint fetch failed:', e);
+    showLoader(false);
+    setSyncSpinning(false);
+    showError(`Error al conectar con SharePoint: ${e.message}. Verifica que el archivo esté compartido como "Cualquiera con el enlace" o usa la carga manual abajo.`);
+  }
+}
+
+function processData(data, source) {
+  RAW = data;
+  buildMaps();
+  buildDropdowns();
+  showBanner(source);
+  showLoader(false);
+  setSyncSpinning(false);
+  document.getElementById('errorBox').classList.add('hidden');
+}
+
+function buildMaps() {
+  OC_MAP = {};
+  SOL_MAP = {};
+  RAW.forEach(row => {
+    const oc = row[F.oc];
+    const sol = row[F.solicitante] || '—';
+    if (!OC_MAP[oc]) OC_MAP[oc] = [];
+    OC_MAP[oc].push(row);
+    if (!SOL_MAP[sol]) SOL_MAP[sol] = new Set();
+    SOL_MAP[sol].add(oc);
+  });
+}
+
+function buildDropdowns() {
+  const solList = ['(Todos)', ...Object.keys(SOL_MAP).filter(s=>s&&s!=='0').sort()];
+  DD['sol'].all = solList.map(s=>({value:s,label:s}));
+  const ocList = Object.keys(OC_MAP).sort((a,b)=>Number(a)-Number(b));
+  DD['oc'].all = ocList.map(oc=>{
+    const rows = OC_MAP[oc];
+    const prov = rows[0]?.[F.proveedor] || '';
+    return {value:oc, label:`OC-${oc} · ${prov.substring(0,28)}`};
+  });
+  renderList('sol', DD['sol'].all);
+  renderList('oc', DD['oc'].all);
+  // Reset selections
+  ST.solicitante = '(Todos)';
+  ST.ocId = null;
+  document.getElementById('val-sol').textContent='(Todos)';
+  document.getElementById('val-sol').className='';
+  document.getElementById('val-oc').textContent='Seleccione una OC';
+  document.getElementById('val-oc').className='ph';
+  clearCards();
+}
+
+/* ════════════ DROPDOWN ════════════ */
+function toggleDD(id) {
+  const other = id==='sol'?'oc':'sol';
+  if(DD[other].open) closeDD(other);
+  DD[id].open = !DD[id].open;
+  document.getElementById('btn-'+id).classList.toggle('open',DD[id].open);
+  document.getElementById('panel-'+id).classList.toggle('open',DD[id].open);
+  if(DD[id].open){
+    document.getElementById('search-'+id).value='';
+    renderList(id, DD[id].all);
+    setTimeout(()=>document.getElementById('search-'+id).focus(),60);
+  }
+}
+
+function closeDD(id){
+  DD[id].open=false;
+  document.getElementById('btn-'+id).classList.remove('open');
+  document.getElementById('panel-'+id).classList.remove('open');
+}
+
+function filterDD(id,q){
+  const res = q ? DD[id].all.filter(i=>String(i.label).toLowerCase().includes(q.toLowerCase())) : DD[id].all;
+  renderList(id, res);
+}
+
+function renderList(id, items){
+  const listEl = document.getElementById('list-'+id);
+  if(!items.length){listEl.innerHTML='<div class="dd-empty">Sin resultados</div>';return;}
+  const cur = id==='sol'?ST.solicitante:ST.ocId;
+  listEl.innerHTML = items.map(item=>{
+    const sel = String(item.value)===String(cur);
+    return `<div class="dd-item${sel?' selected':''}" onclick="pickDD('${id}','${item.value}')">${item.label}</div>`;
+  }).join('');
+}
+
+function pickDD(id, val) {
+  if(id==='sol') {
+    ST.solicitante = val;
+    document.getElementById('val-sol').textContent = val;
+    document.getElementById('val-sol').className = '';
+    ST.ocId = null;
+    document.getElementById('val-oc').textContent='Seleccione una OC';
+    document.getElementById('val-oc').className='ph';
+    // Filter OC list
+    let ocKeys;
+    if(val==='(Todos)') {
+      ocKeys = Object.keys(OC_MAP);
+    } else {
+      ocKeys = SOL_MAP[val] ? [...SOL_MAP[val]] : [];
+    }
+    ocKeys.sort((a,b)=>Number(a)-Number(b));
+    DD['oc'].all = ocKeys.map(oc=>{
+      const rows = OC_MAP[oc];
+      const prov = rows[0]?.[F.proveedor] || '';
+      return {value:oc, label:`OC-${oc} · ${prov.substring(0,28)}`};
+    });
+    renderList('oc', DD['oc'].all);
+    clearCards();
+  } else {
+    ST.ocId = val;
+    document.getElementById('val-oc').textContent = `OC-${val}`;
+    document.getElementById('val-oc').className = '';
+    const rows = OC_MAP[val] || [];
+    loadOC(val, rows);
+  }
+  closeDD(id);
+}
+
+/* ════════════ CARDS ════════════ */
+function clearCards() {
+  const e1='<div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="6" width="28" height="34" rx="3"/><line x1="14" y1="15" x2="30" y2="15"/><line x1="14" y1="21" x2="30" y2="21"/><line x1="14" y1="27" x2="22" y2="27"/></svg></div><p>Seleccione una OC para ver los datos generales</p></div>';
+  const e2='<div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="10" width="32" height="26" rx="3"/><line x1="6" y1="18" x2="38" y2="18"/><line x1="18" y1="18" x2="18" y2="36"/><line x1="28" y1="18" x2="28" y2="36"/></svg></div><p>Seleccione una OC para ver las líneas</p></div>';
+  const e3='<div class="empty"><div class="empty-icon"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="22" r="5"/><circle cx="22" cy="22" r="5"/><circle cx="35" cy="22" r="5"/><line x1="14" y1="22" x2="17" y2="22"/><line x1="27" y1="22" x2="30" y2="22"/></svg></div><p>Seleccione una OC para ver la trazabilidad</p></div>';
+  document.getElementById('gen-body').innerHTML=e1;
+  document.getElementById('lin-body').innerHTML=e2;
+  document.getElementById('traz-body').innerHTML=e3;
+  document.getElementById('badge-lin').style.display='none';
+}
+
+function animateCards(){
+  ['card-gen','card-lin','card-traz'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    el.style.animation='none';
+    void el.offsetWidth;
+    el.style.animation=`fadeUp 0.22s ${i*0.06}s ease-out both`;
+  });
+}
+
+function loadOC(ocId, rows) {
+  animateCards();
+  const first = rows[0] || {};
+  renderGeneral(ocId, first, rows.length);
+  renderLineas(rows);
+  renderTraz(rows);
+}
+
+/* ════════════ GENERAL ════════════ */
+function estatusBadge(s) {
+  s = String(s||'');
+  if(!s||s==='0') return `<span class="badge b-gray">—</span>`;
+  const m = {'Aprobado':'b-green','Completada':'b-green','Recibido':'b-green',
+    'Completado':'b-green','Completadas':'b-green',
+    'En tránsito':'b-blue','En proceso':'b-amber','En proceso ':'b-amber',
+    'Pendiente':'b-gray','N/A':'b-gray','Rechazado':'b-red'};
+  const cls = m[s.trim()] || 'b-gray';
+  return `<span class="badge ${cls}">${s.trim()}</span>`;
+}
+
+function renderGeneral(ocId, first, lineCount) {
+  const row = (k,v,sp) => `<div class="dc">
+    <span class="dk">${k}</span>
+    ${sp?`<span class="dv">${sp}</span>`:
+      `<span class="dv${(!v||v==='0'||v==='')?' muted':''}">${(!v||v==='0'||v==='')?'—':v}</span>`}
+  </div>`;
+  const fechaOC = excelToDate(first[F.fecha_oc]);
+  const tiposPO = [...new Set((OC_MAP[ocId]||[]).map(r=>r[F.tipo_po]).filter(Boolean))].join(', ') || '—';
+  const solicitante = first[F.solicitante] || '—';
+  const comentario = first[F.comentario] || '—';
+  document.getElementById('gen-body').innerHTML = `<div class="data-grid">
+    ${row('OC', `OC-${ocId}`)}
+    ${row('Tipo de PO', tiposPO)}
+    ${row('Fecha OC', fechaOC)}
+    ${row('Servicio / Proyecto', first[F.servicio]||'—')}
+    ${row('Proveedor', first[F.proveedor])}
+    ${row('Procedencia', first[F.procedencia])}
+    ${row('Comprador', first[F.comprador])}
+    ${row('# Líneas', lineCount)}
+    ${row('Estatus OC','',estatusBadge(first[F.estatus_oc]))}
+    ${row('Solicitante', solicitante!=='0'?solicitante:'—')}
+    ${row('Comentario', comentario)}
+    ${row('PO Completa', first[F.po_qty]||'—')}
+  </div>`;
+}
+
+/* ════════════ LINEAS ════════════ */
+function getLinePill(s) {
+  s = String(s||'').trim();
+  if(!s||s==='0') return `<span class="td-muted">—</span>`;
+  const m={'Completada':'p-green','Completadas':'p-green','Recibido':'p-green',
+    'En proceso':'p-amber','En proceso ':'p-amber','En tránsito':'p-blue',
+    'Pendiente':'p-gray','N/A':'p-gray','Rechazado':'p-red'};
+  return `<span class="pill ${m[s]||'p-gray'}">${s}</span>`;
+}
+
+function getTrazPill(t) {
+  t = String(t||'').trim();
+  if(!t) return `<span class="td-muted">—</span>`;
+  const m={'Arribada':'p-green','Servicio completado':'p-green',
+    'NO APLICA':'p-gray','En producción':'p-amber'};
+  return `<span class="pill ${m[t]||'p-gray'}" title="${t}">${t.length>14?t.substring(0,13)+'…':t}</span>`;
+}
+
+function renderLineas(rows) {
+  const n = rows.length;
+  document.getElementById('badge-lin').textContent = `${n} línea${n!==1?'s':''}`;
+  document.getElementById('badge-lin').style.display='inline-block';
+  const trs = rows.map((r,i)=>`<tr>
+    <td class="td-num">${i+1}</td>
+    <td class="td-code">${r[F.codigo]||'—'}</td>
+    <td class="td-desc" title="${(r[F.desc]||'').replace(/\r\n|\n/g,' ')}">${(r[F.desc]||'—').replace(/\r\n|\n/g,' ')}</td>
+    <td>${getLinePill(r[F.estatus])}</td>
+    <td class="td-muted">${r[F.sistema]||'—'}</td>
+    <td>${getTrazPill(r[F.traz])}</td>
+    <td style="text-align:center;color:${r[F.parcial]==='Sí'?'#d97706':'var(--slate)'}; font-weight:${r[F.parcial]==='Sí'?'600':'400'}">${r[F.parcial]||'—'}</td>
+  </tr>`).join('');
+  document.getElementById('lin-body').innerHTML = `
+  <div class="tbl-wrap"><table>
+    <thead><tr>
+      <th style="width:44px">#</th>
+      <th style="width:110px">Código</th>
+      <th>Descripción</th>
+      <th style="width:114px">Estatus</th>
+      <th style="width:100px">Sistema</th>
+      <th style="width:110px">Trazabilidad</th>
+      <th style="width:68px;text-align:center">Parcial</th>
+    </tr></thead>
+    <tbody>${trs}</tbody>
+  </table></div>`;
+}
+
+/* ════════════ TRAZABILIDAD ════════════ */
+function firstDate(rows, field) {
+  for(const r of rows){
+    const v = r[field];
+    if(v && v !== '') return excelToDate(v);
+  }
+  return '';
+}
+
+function renderTraz(rows) {
+  const milestones = [
+    {lbl:'PO\nLista',    date: firstDate(rows, F.f_po_lista)},
+    {lbl:'Envío\nProv.', date: firstDate(rows, F.f_envio)},
+    {lbl:'ETA',          date: firstDate(rows, F.f_eta)},
+    {lbl:'Recolecta',    date: firstDate(rows, F.f_recolec)},
+    {lbl:'Arribo\nEP',   date: firstDate(rows, F.f_arribo)},
+    {lbl:'Carpeta\nBI',  date: firstDate(rows, F.f_carpeta)},
+    {lbl:'Evaluación',   date: firstDate(rows, F.f_eval)},
+  ];
+  const steps = milestones.map((m,i)=>{
+    const done = !!m.date;
+    const nextDone = i < milestones.length-1 && !!milestones[i+1]?.date;
+    const cls = ['ts', done?'step-ok':'', done&&nextDone?'line-ok':''].filter(Boolean).join(' ');
+    return `<div class="${cls}">
+      <div class="ts-dot${done?' pulse':''}"></div>
+      <div class="ts-lbl">${m.lbl.replace(/\n/g,'<br>')}</div>
+      <div class="ts-date${done?'':' pend'}">${m.date||'Pend.'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('traz-body').innerHTML=`<div class="traz-wrap"><div class="traz-track">${steps}</div></div>`;
+  setTimeout(()=>document.querySelectorAll('.ts-dot.pulse').forEach(e=>e.classList.remove('pulse')),1500);
+}
+
+/* ════════════ UI HELPERS ════════════ */
+function showLoader(v){ document.getElementById('loader').classList.toggle('hidden',!v) }
+function setSyncSpinning(v){ document.getElementById('syncBtn').classList.toggle('spinning',v) }
+
+function showBanner(source) {
+  const b = document.getElementById('dataBanner');
+  const dot = document.getElementById('bannerDot');
+  const txt = document.getElementById('bannerTxt');
+  b.classList.remove('hidden');
+  const ts = new Date().toLocaleString('es-CR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  if(source==='live') {
+    dot.className='dot';
+    txt.innerHTML=`<strong>${RAW.length} líneas cargadas</strong> desde SharePoint · Actualizado ${ts}`;
+  } else {
+    dot.className='dot warn';
+    txt.innerHTML=`<strong>${RAW.length} líneas cargadas</strong> desde archivo local · ${ts}`;
+  }
+}
+
+function showError(msg) {
+  document.getElementById('errorBox').classList.remove('hidden');
+  document.getElementById('errorMsg').textContent = msg;
+}
+
+/* ════════════ FILE FALLBACK ════════════ */
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('fileDrop').classList.remove('over');
+  const f = e.dataTransfer?.files[0];
+  if(f) handleFile(f);
+}
+
+function handleFile(file) {
+  if(!file) return;
+  showLoader(true);
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      processData(Array.isArray(data)?data:[], 'local');
+    } catch(err) {
+      showLoader(false);
+      showError('El archivo no es un JSON válido: ' + err.message);
+    }
+  };
+  r.readAsText(file);
+}
+
+/* ════════════ CLICK OUTSIDE ════════════ */
+document.addEventListener('click', e => {
+  if(!e.target.closest('#dd-sol')&&DD['sol'].open) closeDD('sol');
+  if(!e.target.closest('#dd-oc')&&DD['oc'].open) closeDD('oc');
+});
+
+/* ════════════ BOOT ════════════ */
+syncData();
+</script>
+</body>
+</html>
